@@ -1,6 +1,8 @@
-# DiscordPhoenixFree
+# [DiscordPhoenixFree](https://discord-phoenix-free.aasishdairel.workers.dev/)
 
 A fast, zero-dependency binary patcher for **Discord Phoenix** (Desktop: macOS, Linux, Windows & Android) — running **100% client-side** in browser Web Workers or locally with Node.js 24+.
+
+**Live Web App:** https://discord-phoenix-free.aasishdairel.workers.dev/
 
 It downloads official Phoenix builds directly from Discord's CDN (or Discord's Android Alpha splits), removes the account access gate, enables Experiments in Settings (desktop), restores Android Rich Presence via `RpcCacheProvider`, and on **macOS** automatically strips restricted Apple entitlements, ad-hoc re-signs, clears Gatekeeper quarantine, and installs directly to `/Applications/Discord Development.app`.
 
