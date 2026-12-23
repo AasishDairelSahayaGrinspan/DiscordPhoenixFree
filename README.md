@@ -21,6 +21,18 @@ Everything runs locally on your machine or inside a browser Web Worker — the C
 
 ---
 
+## Prerequisites
+
+| Use case                                       | Requirements                                                                                                                                                                                                                                                            |
+| :--------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Local CLI (Desktop & Android)**              | [Node.js 24 or newer](https://nodejs.org/en/download) — runs TypeScript directly with built-in Brotli streaming and zero `pnpm install` needed                                                                                                                          |
+| **macOS Auto-Sign & Install**                  | **macOS 13 (Ventura) or newer** (required by Discord Phoenix). Built-in system tools (`codesign`, `xattr`, `plutil`, `sysctl`, `open`) are used automatically — no Xcode required. Installs to `/Applications` (or `~/Applications` if `/Applications` is not writable) |
+| **Web UI (Local Dev / Self-Hosting)**          | [pnpm 12+](https://pnpm.io/) (or Corepack enabled) for `pnpm dev` / `pnpm build`; Cloudflare account for `pnpm deploy`                                                                                                                                                  |
+| **Linux AppImage Patching** _(optional)_       | `squashfs-tools` (`unsquashfs` and `mksquashfs`) — only needed for `.AppImage` inputs in `scripts/patchExperimentSettings.ts`                                                                                                                                           |
+| **Rebuilding `RpcCacheProvider`** _(optional)_ | Java 11+ (`javac`) and Android SDK Build-Tools (`d8`) — only needed if editing `rpc-cache/RpcCacheProvider.java` (a prebuilt `rpc-cache/classes.dex` is already included)                                                                                               |
+
+---
+
 ## Quick Start (macOS — Recommended)
 
 1. Install [Node.js 24 or newer](https://nodejs.org/en/download).
