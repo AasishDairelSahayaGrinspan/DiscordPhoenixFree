@@ -81,16 +81,25 @@ async function downloadApk(version: number, split: string): Promise<Blob> {
             }
 
             let nextProgress = 0;
-            for await (const chunk of response.body) {
-                clearTimeout(timer);
-                timer = setTimeout(abortStalledDownload, stallTimeout);
-                chunks.push(chunk);
-                loaded += chunk.byteLength;
-                const now = performance.now();
-                if (now >= nextProgress) {
-                    notify({ download: { split, loaded, total, done: false } });
-                    nextProgress = now + 100;
+            const reader = response.body.getReader();
+            try {
+                while (true) {
+                    const { done, value: chunk } = await reader.read();
+                    if (done) {
+                        break;
+                    }
+                    clearTimeout(timer);
+                    timer = setTimeout(abortStalledDownload, stallTimeout);
+                    chunks.push(chunk);
+                    loaded += chunk.byteLength;
+                    const now = performance.now();
+                    if (now >= nextProgress) {
+                        notify({ download: { split, loaded, total, done: false } });
+                        nextProgress = now + 100;
+                    }
                 }
+            } finally {
+                reader.releaseLock();
             }
             if (!loaded) {
                 throw new Error("The server returned an empty APK.");
