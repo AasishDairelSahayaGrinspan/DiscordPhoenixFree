@@ -1,0 +1,474 @@
+---
+import DesktopDownload from "../components/DesktopDownload.svelte";
+import DetailsCard from "../components/DetailsCard.svelte";
+import DownloadForm from "../components/DownloadForm.svelte";
+---
+
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="color-scheme" content="light dark" />
+        <meta name="viewport" content="width=device-width" />
+        <title>DiscordPhoenixFree — Fast Client-Side Phoenix Patcher</title>
+    </head>
+    <body>
+        <header>
+            <div class="brand">
+                <h1>DiscordPhoenixFree</h1>
+                <p class="subtitle">Fast client-side binary patcher for macOS, Linux, Windows &amp; Android</p>
+            </div>
+            <a
+                class="repo-link"
+                href="https://github.com/AasishDairelSahayaGrinspan/DiscordPhoenixFree"
+                target="_blank"
+                rel="noreferrer"
+            >
+                GitHub
+            </a>
+        </header>
+
+        <main>
+            <section class="window">
+                <div class="titlebar" aria-hidden="true">
+                    <div class="traffic-lights">
+                        <span class="dot red"></span>
+                        <span class="dot yellow"></span>
+                        <span class="dot green"></span>
+                    </div>
+                    <span class="window-title">Phoenix Patcher</span>
+                    <span class="pill">Client-Side Worker</span>
+                </div>
+
+                <div class="window-body">
+                    <fieldset class="platform-picker">
+                        <legend class="visually-hidden">Target platform</legend>
+                        <input class="visually-hidden" type="radio" name="platform" id="desktop" checked />
+                        <label for="desktop" id="desktop-label">
+                            Desktop (macOS / Linux / Win)
+                        </label>
+                        <input class="visually-hidden" type="radio" name="platform" id="android" />
+                        <label for="android" id="android-label">
+                            Android APK
+                        </label>
+                    </fieldset>
+
+                    <section id="desktop-panel" aria-labelledby="desktop-label">
+                        <p class="panel-lead">
+                            Streams the official Phoenix build from Discord's CDN and patches the Mach-O, ELF, or PE
+                            binary directly in your browser.
+                        </p>
+                        <DesktopDownload client:load />
+                    </section>
+
+                    <section id="android-panel" aria-labelledby="android-label">
+                        <p class="panel-lead">
+                            Downloads the latest Discord Alpha split APKs, patches the native host &amp; launcher DEX,
+                            injects the RPC cache provider, and signs with APKv2 locally.
+                        </p>
+                        <DownloadForm client:load />
+                    </section>
+                </div>
+            </section>
+
+            <DetailsCard
+                title="Run locally with Node 24+ (Fastest on macOS)"
+                description="Auto-signs, clears Gatekeeper quarantine, and installs directly to /Applications"
+                filled
+            >
+                <ol class="setup-steps">
+                    <li>
+                        Install <a href="https://nodejs.org/en/download">Node.js 24 or newer</a>
+                    </li>
+                    <li>
+                        Clone the repo or download the{" "}
+                        <a href="https://github.com/AasishDairelSahayaGrinspan/DiscordPhoenixFree/archive/refs/heads/main.zip">
+                            source zip
+                        </a>
+                    </li>
+                    <li>Run from your terminal inside the folder:</li>
+                </ol>
+
+                <section>
+                    <h3>macOS / Desktop (auto-installs to /Applications on Mac)</h3>
+                    <code>node scripts/patchDesktop.ts --force --open</code>
+                </section>
+                <section>
+                    <h3>Android APK</h3>
+                    <code>
+                        node scripts/patchAndroid.ts --architecture arm64_v8a --density xxhdpi --language en --package
+                        com.discord.phoenix --output phoenix.apk
+                    </code>
+                </section>
+            </DetailsCard>
+        </main>
+    </body>
+</html>
+
+<style>
+    :global(:root) {
+        color-scheme: light dark;
+        --bg-base: light-dark(#f2f4f8, #0c0e14);
+        --bg-glow-1: light-dark(rgba(0, 122, 255, 0.12), rgba(88, 101, 242, 0.22));
+        --bg-glow-2: light-dark(rgba(88, 86, 214, 0.08), rgba(10, 132, 255, 0.14));
+        --surface: light-dark(#ffffff, #161923);
+        --surface-glass: light-dark(rgba(255, 255, 255, 0.82), rgba(22, 25, 35, 0.78));
+        --panel-subtle: light-dark(rgba(244, 246, 250, 0.85), rgba(15, 18, 27, 0.72));
+        --titlebar: light-dark(rgba(247, 248, 252, 0.9), rgba(28, 32, 46, 0.85));
+        --accent: light-dark(#007aff, #0a84ff);
+        --accent-hover: light-dark(#0066d6, #3399ff);
+        --accent-text: #ffffff;
+        --border: light-dark(rgba(15, 23, 42, 0.1), rgba(255, 255, 255, 0.1));
+        --border-strong: light-dark(rgba(15, 23, 42, 0.2), rgba(255, 255, 255, 0.2));
+        --muted: light-dark(#5c6370, #9aa3b5);
+        --text: light-dark(#151821, #f3f5fa);
+        --code-bg: light-dark(#ebedf3, #10131c);
+        --shadow-sm: light-dark(0 4px 16px rgba(15, 23, 42, 0.05), 0 8px 24px rgba(0, 0, 0, 0.28));
+        --shadow-lg: light-dark(0 18px 45px rgba(15, 23, 42, 0.09), 0 24px 60px rgba(0, 0, 0, 0.45));
+    }
+
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, sans-serif;
+        color: var(--text);
+        margin: 0;
+        min-height: 100dvh;
+        padding: clamp(1.25rem, 5vw, 3.5rem) 1rem 3rem;
+        background:
+            radial-gradient(60rem 36rem at 15% -10%, var(--bg-glow-1), transparent 60%),
+            radial-gradient(50rem 32rem at 90% 10%, var(--bg-glow-2), transparent 60%), var(--bg-base);
+        -webkit-font-smoothing: antialiased;
+    }
+
+    header,
+    main {
+        box-sizing: border-box;
+        max-width: 42rem;
+        margin-inline: auto;
+    }
+
+    header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem 1rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .brand {
+        display: grid;
+        gap: 0.2rem;
+    }
+
+    h1 {
+        font-size: clamp(1.5rem, 4vw, 1.85rem);
+        font-weight: 700;
+        letter-spacing: -0.03em;
+        line-height: 1.15;
+        margin: 0;
+    }
+
+    .subtitle {
+        margin: 0;
+        font-size: 0.9rem;
+        color: var(--muted);
+    }
+
+    h3 {
+        margin: 0 0 0.35rem;
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
+
+    .repo-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: 2.25rem;
+        padding: 0 0.9rem;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--surface-glass);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        color: var(--text);
+        font-size: 0.85rem;
+        font-weight: 600;
+        text-decoration: none;
+        transition:
+            border-color 140ms ease,
+            transform 140ms ease;
+    }
+
+    .repo-link:hover {
+        border-color: var(--border-strong);
+        transform: translateY(-1px);
+    }
+
+    main {
+        display: grid;
+        gap: 1.15rem;
+    }
+
+    .window {
+        overflow: hidden;
+        border: 1px solid var(--border);
+        border-radius: 1.15rem;
+        background: var(--surface-glass);
+        backdrop-filter: blur(24px);
+        -webkit-backdrop-filter: blur(24px);
+        box-shadow: var(--shadow-lg);
+    }
+
+    .titlebar {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.7rem 1rem;
+        background: var(--titlebar);
+        border-bottom: 1px solid var(--border);
+    }
+
+    .traffic-lights {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+    }
+
+    .dot {
+        width: 0.72rem;
+        height: 0.72rem;
+        border-radius: 999px;
+        box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.15);
+    }
+
+    .dot.red {
+        background: #ff5f57;
+    }
+
+    .dot.yellow {
+        background: #febc2e;
+    }
+
+    .dot.green {
+        background: #28c840;
+    }
+
+    .window-title {
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: var(--muted);
+        letter-spacing: -0.01em;
+    }
+
+    .pill {
+        justify-self: end;
+        padding: 0.18rem 0.55rem;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--muted);
+        font-size: 0.72rem;
+        font-weight: 600;
+    }
+
+    .window-body {
+        overflow-wrap: anywhere;
+        padding: clamp(1.1rem, 3.5vw, 1.75rem);
+    }
+
+    .platform-picker {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.25rem;
+        min-inline-size: 0;
+        margin: 0 0 1.25rem;
+        padding: 0.25rem;
+        border: 1px solid var(--border);
+        border-radius: 0.7rem;
+        background: var(--panel-subtle);
+    }
+
+    .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        min-height: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    .platform-picker label {
+        display: grid;
+        place-items: center;
+        min-height: 2.35rem;
+        padding: 0.2rem 0.5rem;
+        border-radius: 0.5rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--muted);
+        cursor: pointer;
+        transition:
+            background 140ms ease,
+            color 140ms ease,
+            box-shadow 140ms ease;
+    }
+
+    .platform-picker input:checked + label {
+        background: var(--surface);
+        color: var(--text);
+        box-shadow:
+            0 1px 4px rgba(0, 0, 0, 0.12),
+            inset 0 0 0 1px var(--border);
+    }
+
+    .platform-picker input:focus-visible + label {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+
+    main:has(#desktop:checked) #android-panel,
+    main:has(#android:checked) #desktop-panel {
+        display: none;
+    }
+
+    .panel-lead {
+        margin: 0 0 1.25rem;
+        font-size: 0.92rem;
+        line-height: 1.5;
+        color: var(--muted);
+    }
+
+    ol {
+        margin: 0;
+        padding-inline-start: 1.35rem;
+    }
+
+    ol a {
+        color: var(--accent);
+    }
+
+    .setup-steps {
+        margin-bottom: 0.35rem;
+    }
+
+    .setup-steps li + li {
+        margin-top: 0.45rem;
+    }
+
+    code {
+        display: block;
+        padding: 0.7rem 0.9rem;
+        margin-block: 0.35rem;
+        border: 1px solid var(--border);
+        border-radius: 0.55rem;
+        background: var(--code-bg);
+        font-family: "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.8rem;
+        line-height: 1.45;
+        overflow-x: auto;
+        user-select: all;
+    }
+</style>
+
+<style is:global>
+    form,
+    form label,
+    .form-fields {
+        display: grid;
+    }
+
+    form,
+    .form-fields {
+        gap: 1rem;
+    }
+
+    @media (min-width: 36rem) {
+        .form-fields {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    form label {
+        gap: 0.4rem;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--text);
+    }
+
+    input:not([type="checkbox"]),
+    select,
+    button {
+        font: inherit;
+        min-height: 2.75rem;
+    }
+
+    input:not([type="checkbox"]),
+    select {
+        box-sizing: border-box;
+        width: 100%;
+        padding: 0 0.75rem;
+        color: inherit;
+        background: var(--surface);
+        border: 1px solid var(--border-strong);
+        border-radius: 0.55rem;
+        font-size: 0.92rem;
+        transition:
+            border-color 140ms ease,
+            box-shadow 140ms ease;
+    }
+
+    input:not([type="checkbox"]):focus-visible,
+    select:focus-visible {
+        outline: none;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+    }
+
+    select {
+        appearance: none;
+        padding-right: 2.4rem;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 8'%3E%3Cpath d='m1 1 6 6 6-6' fill='none' stroke='%238892a6' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-size: 0.8rem 0.45rem;
+        background-position: right 0.9rem center;
+    }
+
+    @media (forced-colors: active) {
+        select {
+            appearance: auto;
+            background-image: none;
+        }
+    }
+
+    button {
+        color: var(--accent-text);
+        background: var(--accent);
+        border: 0;
+        border-radius: 0.65rem;
+        padding-inline: 1rem;
+        font-size: 0.95rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition:
+            background 140ms ease,
+            transform 120ms ease,
+            opacity 140ms ease;
+    }
+
+    button:hover:not(:disabled) {
+        background: var(--accent-hover);
+    }
+
+    button:active:not(:disabled) {
+        transform: scale(0.99);
+    }
+
+    button:disabled {
+        opacity: 0.6;
+        cursor: default;
+    }
+</style>
