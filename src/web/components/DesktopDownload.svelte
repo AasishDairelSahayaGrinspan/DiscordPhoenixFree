@@ -4,7 +4,7 @@
     import { architectures, platforms } from "../../desktop/download.ts";
     import { detectDesktopTarget } from "../browser/architecture.ts";
     import { saveDownload } from "../browser/saveDownload.ts";
-    import type { DesktopMessage, DesktopRequest } from "../workers/desktop.worker.ts";
+    import type { DesktopMessage, DesktopPhase, DesktopRequest } from "../workers/desktop.worker.ts";
 
     const macCliCommand = "node scripts/patchDesktop.ts --force --open";
     const macZipFixCommand = [
@@ -23,9 +23,21 @@
     let platformEdited = false;
     let archEdited = false;
     let experiments = $state(true);
+    const steps: { id: DesktopPhase; label: string }[] = [
+        { id: "downloading", label: "Download" },
+        { id: "patching", label: "Patch" },
+        { id: "packaging", label: "Package" }
+    ];
+    const phaseOrder: Record<DesktopPhase, number> = {
+        connecting: 0,
+        downloading: 1,
+        patching: 2,
+        packaging: 3
+    };
+
     let status = $state("");
-    let completed = $state(0);
-    let total = $state(0);
+    let phase = $state<DesktopPhase>("connecting");
+    let loaded = $state(0);
     let error = $state("");
     let warnings = $state<string[]>([]);
     let download = $state<{ url: string; filename: string; durationMs: number }>();
@@ -57,8 +69,8 @@
         worker?.terminate();
         worker = undefined;
         status = "";
-        completed = 0;
-        total = 0;
+        phase = "connecting";
+        loaded = 0;
     }
 
     function submit(event: SubmitEvent) {
@@ -72,19 +84,17 @@
         }
         error = "";
         warnings = [];
-        completed = 0;
-        total = 0;
+        phase = "connecting";
+        loaded = 0;
         status = "Connecting to Discord CDN…";
         try {
             worker = new Worker(new URL("../workers/desktop.worker.ts", import.meta.url), { type: "module" });
             worker.onmessage = ({ data }: MessageEvent<DesktopMessage>) => {
                 if ("status" in data) {
+                    phase = data.phase;
                     status = data.status;
-                    if (data.completed !== undefined) {
-                        completed = data.completed;
-                    }
-                    if (data.total !== undefined) {
-                        total = data.total;
+                    if (data.loaded !== undefined) {
+                        loaded = data.loaded;
                     }
                     return;
                 }
@@ -155,27 +165,50 @@
     </label>
 
     <button type="submit" disabled={!!status}>
-        {status ? "Building patched archive…" : `Build patched ${platforms[platform]} (${architectures[arch]}) ZIP`}
+        {#if !status}
+            Build patched {platforms[platform]} ({architectures[arch]}) ZIP
+        {:else if phase === "patching"}
+            Patching binary…
+        {:else if phase === "packaging"}
+            Packaging ZIP…
+        {:else}
+            Downloading…
+        {/if}
     </button>
 
     {#if status}
         <div class="progress-card">
+            <div class="phase-steps" aria-hidden="true">
+                {#each steps as step}
+                    {@const current = phaseOrder[phase]}
+                    {@const order = phaseOrder[step.id]}
+                    <span class="phase-step" class:active={current === order} class:done={current > order}>
+                        {current > order ? "✓ " : ""}{step.label}
+                    </span>
+                {/each}
+            </div>
             <div class="progress-header">
-                <small role="status">{status}</small>
-                {#if total > 0}
-                    <small class="progress-bytes">
-                        {formatSize(completed)} / {formatSize(total)} ({Math.min(
-                            100,
-                            Math.round((completed / total) * 100)
-                        )}%)
-                    </small>
+                <small role="status">
+                    {#if phase === "patching"}
+                        Patching Discord Phoenix…
+                    {:else if phase === "packaging"}
+                        Packaging ZIP archive…
+                    {:else if phase === "downloading"}
+                        Downloading &amp; extracting…
+                    {:else}
+                        Connecting to Discord CDN…
+                    {/if}
+                </small>
+                {#if phase === "downloading" && loaded > 0}
+                    <small class="progress-bytes">{formatSize(loaded)} received</small>
+                {:else if phase === "patching"}
+                    <small class="progress-bytes">Modifying binary in memory</small>
+                {:else if phase === "packaging"}
+                    <small class="progress-bytes">Finalizing archive</small>
                 {/if}
             </div>
-            <progress
-                aria-label="Desktop patch progress"
-                value={total > 0 ? Math.min(completed, total) : undefined}
-                max={total > 0 ? total : undefined}
-            ></progress>
+            <progress aria-label="Desktop patch progress"></progress>
+            <small class="progress-detail">{status}</small>
         </div>
     {/if}
 
@@ -250,11 +283,39 @@
 
     .progress-card {
         display: grid;
-        gap: 0.45rem;
-        padding: 0.8rem 0.95rem;
+        gap: 0.5rem;
+        padding: 0.85rem 0.95rem;
         border: 1px solid var(--border);
         border-radius: 0.7rem;
         background: var(--panel-subtle);
+    }
+
+    .phase-steps {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+    }
+
+    .phase-step {
+        padding: 0.16rem 0.55rem;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--muted);
+        font-size: 0.72rem;
+        font-weight: 600;
+    }
+
+    .phase-step.active {
+        border-color: var(--accent);
+        background: color-mix(in srgb, var(--accent) 14%, transparent);
+        color: var(--accent);
+    }
+
+    .phase-step.done {
+        border-color: color-mix(in srgb, #34c759 45%, transparent);
+        background: color-mix(in srgb, #34c759 12%, transparent);
+        color: #34c759;
     }
 
     .progress-header {
@@ -262,12 +323,22 @@
         flex-wrap: wrap;
         justify-content: space-between;
         gap: 0.35rem 0.75rem;
-        font-size: 0.82rem;
+        font-size: 0.84rem;
+        font-weight: 600;
     }
 
     .progress-bytes {
         color: var(--muted);
+        font-weight: 500;
         font-variant-numeric: tabular-nums;
+    }
+
+    .progress-detail {
+        color: var(--muted);
+        font-size: 0.76rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     progress {

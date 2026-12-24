@@ -8,8 +8,10 @@ export interface DesktopRequest {
     experiments: boolean;
 }
 
+export type DesktopPhase = "connecting" | "downloading" | "patching" | "packaging";
+
 export type DesktopMessage =
-    | { status: string; completed?: number; total?: number }
+    | { phase: DesktopPhase; status: string; loaded?: number }
     | { warning: string }
     | { error: string }
     | { zip: Blob; filename: string; durationMs: number };
@@ -30,26 +32,30 @@ self.onmessage = async ({ data }: MessageEvent<DesktopRequest>) => {
             throw new Error("Missing desktop download body.");
         }
 
-        const total = Number(response.headers.get("X-Package-Size")) || 0;
         let loaded = 0;
-        let currentStatus = "Downloading & streaming package…";
+        let phase: DesktopPhase = "downloading";
+        let currentStatus = "Downloading build from Discord CDN…";
+        let hasPatched = false;
         let nextUpdate = 0;
 
-        function postProgress(status: string, force = false) {
+        function postProgress(nextPhase: DesktopPhase, status: string, force = false) {
+            phase = nextPhase;
             currentStatus = status;
             const now = performance.now();
             if (!force && now < nextUpdate) {
                 return;
             }
             nextUpdate = now + 80;
-            self.postMessage({ status, completed: loaded, total } satisfies DesktopMessage);
+            self.postMessage({ phase, status, loaded } satisfies DesktopMessage);
         }
 
         const metered = response.body.pipeThrough(
             new TransformStream<Bytes, Bytes>({
                 transform(chunk, controller) {
                     loaded += chunk.byteLength;
-                    postProgress(currentStatus);
+                    if (phase === "downloading") {
+                        postProgress("downloading", currentStatus);
+                    }
                     controller.enqueue(chunk);
                 }
             })
@@ -59,7 +65,16 @@ self.onmessage = async ({ data }: MessageEvent<DesktopRequest>) => {
             compress: false,
             experiments: data.experiments,
             onProgress: ({ status }) => {
-                postProgress(status, true);
+                if (status.startsWith("Patching ")) {
+                    hasPatched = true;
+                    postProgress("patching", status, true);
+                } else if (status.startsWith("Finalizing")) {
+                    postProgress("packaging", status, true);
+                } else if (hasPatched) {
+                    postProgress("packaging", status, true);
+                } else {
+                    postProgress("downloading", status, true);
+                }
             },
             onWarning: warning => {
                 self.postMessage({ warning } satisfies DesktopMessage);

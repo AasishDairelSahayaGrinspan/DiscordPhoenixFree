@@ -149,12 +149,13 @@ export async function* desktopFiles(
             let file: ReadableStream<Bytes>;
             let patchedBytes: Bytes | undefined;
             if (executablePaths.includes(name)) {
-                onProgress?.({ status: `Patching ${name}`, completed: start, total });
+                onProgress?.({ status: `Downloading ${name}`, completed: start, total });
                 const bytes = await input.readBytes(size);
+                onProgress?.({ status: `Patching ${name}`, completed: start + size, total });
                 patchDesktopExecutable(bytes, hostAbi[arch], {
                     experiments,
                     onExperimentsStart: () => {
-                        onProgress?.({ status: "Patching Experiments settings…", completed: start, total });
+                        onProgress?.({ status: "Patching Experiments settings…", completed: start + size, total });
                     },
                     onWarning: reason => {
                         onWarning?.(`Could not enable Experiments in ${name}. ${reason}`);
