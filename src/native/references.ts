@@ -13,6 +13,13 @@ export function arm64PcRelativeAddress(instruction: number, pc: number) {
 }
 
 export function* arm64References({ address, bytes }: MappedSection, slots: Set<number>) {
+    if (!slots.size) {
+        return;
+    }
+    const slotPages = new Set<number>();
+    for (const slot of slots) {
+        slotPages.add(slot - (slot % 4096));
+    }
     const code = view(bytes);
     for (let offset = 0; offset <= code.byteLength - 8; offset += 4) {
         const instruction = code.getUint32(offset, true);
@@ -23,6 +30,9 @@ export function* arm64References({ address, bytes }: MappedSection, slots: Set<n
         // ADRP forms the page address. A nearby ADD or LDR supplies the offset.
         const pc = address + offset;
         const page = arm64PcRelativeAddress(instruction, pc);
+        if (!slotPages.has(page)) {
+            continue;
+        }
         const register = instruction & 31;
         const end = Math.min(offset + 16, code.byteLength - 4);
         for (let next = offset + 4; next <= end; next += 4) {
@@ -52,6 +62,19 @@ const x64StepTable = (() => {
 })();
 
 export function* x64References({ address, bytes }: MappedSection, slots: Set<number>) {
+    if (!slots.size) {
+        return;
+    }
+    let minSlot = Infinity;
+    let maxSlot = -Infinity;
+    for (const slot of slots) {
+        if (slot < minSlot) {
+            minSlot = slot;
+        }
+        if (slot > maxSlot) {
+            maxSlot = slot;
+        }
+    }
     const code = view(bytes);
     const limit = bytes.length - 6;
     const rexLimit = bytes.length - 7;
@@ -66,7 +89,7 @@ export function* x64References({ address, bytes }: MappedSection, slots: Set<num
             if ((prefix === 0x48 || prefix === 0x4c) && (bytes[i + 1] & 0xc7) === 5) {
                 const pc = address + i - 1;
                 const target = pc + 7 + code.getInt32(i + 2, true);
-                if (slots.has(target)) {
+                if (target >= minSlot && target <= maxSlot && slots.has(target)) {
                     yield { start: pc, end: pc + 7, target };
                 }
             }
@@ -75,7 +98,7 @@ export function* x64References({ address, bytes }: MappedSection, slots: Set<num
             if ((op === 0x8b || op === 0x8d) && (bytes[i + 2] & 0xc7) === 5) {
                 const pc = address + i;
                 const target = pc + 7 + code.getInt32(i + 3, true);
-                if (slots.has(target)) {
+                if (target >= minSlot && target <= maxSlot && slots.has(target)) {
                     yield { start: pc, end: pc + 7, target };
                 }
             }

@@ -13,6 +13,14 @@ Client-side and CLI binary patcher for **Discord Phoenix** (macOS, Linux, Window
 
 ## Quick Start
 
+On macOS, install and launch in one line (requires Node.js 24+):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/AasishDairelSahayaGrinspan/DiscordPhoenixFree/main/scripts/install-macos.sh | bash
+```
+
+Or clone locally:
+
 ```sh
 git clone https://github.com/AasishDairelSahayaGrinspan/DiscordPhoenixFree.git
 cd DiscordPhoenixFree
@@ -26,7 +34,7 @@ node scripts/patchDesktop.ts --force --open
 
 - **macOS:** detects native `arm64`/`x64` (Rosetta-aware), sanitizes entitlements, ad-hoc signs, clears quarantine, installs to `/Applications/Discord Development.app` (or `~/Applications`), and launches it.
 - **Linux / Windows:** extracts the patched app to `discord-phoenix-<version>-<platform>-<arch>`.
-- Common flags: `--platform linux|osx|win`, `--architecture x64|arm64`, `--output PATH` (use `.zip` for an archive), `--no-install`, `--no-sign`, `--no-experiments`, `--input FILE.distro --sha256 HASH`.
+- Common flags: `--check` (macOS: check installed version), `--platform linux|osx|win`, `--architecture x64|arm64`, `--output PATH` (use `.zip` for an archive), `--no-install`, `--no-sign`, `--no-experiments`, `--input FILE.distro --sha256 HASH`.
 
 ### macOS ZIP Fix (if downloaded from the Web App)
 

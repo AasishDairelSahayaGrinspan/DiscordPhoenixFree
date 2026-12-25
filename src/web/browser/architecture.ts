@@ -54,7 +54,7 @@ function detectMacGpuArch(): keyof typeof desktopArchitectures | undefined {
         const renderer = String(
             debugInfo ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)
         );
-        if (/\bApple\s+(?:M\d|GPU)\b/i.test(renderer)) {
+        if (/\bApple\s+M\d/i.test(renderer)) {
             return "arm64";
         }
         if (/\b(?:Intel|AMD|Radeon|NVIDIA)\b/i.test(renderer)) {

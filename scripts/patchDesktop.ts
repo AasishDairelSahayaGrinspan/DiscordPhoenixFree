@@ -20,6 +20,7 @@ import {
     detectHostArchitecture,
     launchMacApp,
     prepareMacAppBundle,
+    readInstalledMacAppVersion,
     resolveMacApplicationsInstallPath
 } from "./lib/macos.ts";
 import { checkOutput } from "./lib/output.ts";
@@ -157,6 +158,7 @@ async function main() {
             output: { type: "string" },
             force: { type: "boolean", short: "f", default: false },
             open: { type: "boolean", short: "o", default: false },
+            check: { type: "boolean", default: false },
             compress: { type: "boolean", default: false },
             "no-experiments": { type: "boolean" },
             "no-install": { type: "boolean", default: false },
@@ -177,6 +179,7 @@ Options:
   --output PATH                Output directory, .app bundle, or FILE.zip
   --force, -f                  Overwrite an existing output file, app bundle, or directory
   --open, -o                   Launch Discord Development.app after installing (macOS)
+  --check                      Check whether the latest Phoenix build is already installed (macOS)
   --compress                   Deflate-compress entries when writing a .zip (slower)
   --no-experiments             Skip enabling Experiments in Settings
   --no-install                 On macOS, extract to a local folder instead of /Applications
@@ -227,6 +230,35 @@ Options:
     const zip = output.toLowerCase().endsWith(".zip");
     const directAppBundle = platform === "osx" && !zip && destination.endsWith(".app");
     const signMacApp = isMacHostTarget && !zip && !values["no-sign"];
+
+    if (isMacHostTarget && directAppBundle && !input) {
+        desktopPackage = await getDesktopPackage(platform, arch);
+        const installed = await readInstalledMacAppVersion(destination);
+        if (values.check) {
+            if (installed === desktopPackage.version) {
+                console.log(`Discord Development ${desktopPackage.version} is up to date at ${destination}.`);
+            } else if (installed) {
+                console.log(
+                    `Update available at ${destination}: installed ${installed}, latest ${desktopPackage.version}.`
+                );
+            } else {
+                console.log(
+                    `Discord Development is not installed at ${destination}. Latest version: ${desktopPackage.version}.`
+                );
+            }
+            return;
+        }
+        if (installed === desktopPackage.version && !values.force) {
+            console.log(
+                `Discord Development ${desktopPackage.version} is already up to date at ${destination} (use --force to reinstall).`
+            );
+            if (values.open) {
+                await launchMacApp(destination);
+            }
+            return;
+        }
+    }
+
     checkOutput(destination, values.force, zip ? "file" : "directory");
 
     const startedAt = performance.now();

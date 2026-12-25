@@ -16,11 +16,17 @@ export type DesktopMessage =
     | { error: string }
     | { zip: Blob; filename: string; durationMs: number };
 
+const stallTimeout = 60_000;
+
 self.onmessage = async ({ data }: MessageEvent<DesktopRequest>) => {
     const startedAt = performance.now();
+    const controller = new AbortController();
+    const abortStalledDownload = () =>
+        controller.abort(new Error(`No desktop download data received for ${stallTimeout / 1000} seconds.`));
+    let timer = setTimeout(abortStalledDownload, stallTimeout);
     try {
         const query = new URLSearchParams({ platform: data.platform, arch: data.arch });
-        const response = await fetch(`/api/desktop?${query}`);
+        const response = await fetch(`/api/desktop?${query}`, { signal: controller.signal });
         if (!response.ok) {
             throw new Error((await response.text()) || `Desktop download failed (HTTP ${response.status}).`);
         }
@@ -51,12 +57,17 @@ self.onmessage = async ({ data }: MessageEvent<DesktopRequest>) => {
 
         const metered = response.body.pipeThrough(
             new TransformStream<Bytes, Bytes>({
-                transform(chunk, controller) {
+                transform(chunk, transformController) {
+                    clearTimeout(timer);
+                    timer = setTimeout(abortStalledDownload, stallTimeout);
                     loaded += chunk.byteLength;
                     if (phase === "downloading") {
                         postProgress("downloading", currentStatus);
                     }
-                    controller.enqueue(chunk);
+                    transformController.enqueue(chunk);
+                },
+                flush() {
+                    clearTimeout(timer);
                 }
             })
         );
@@ -83,8 +94,11 @@ self.onmessage = async ({ data }: MessageEvent<DesktopRequest>) => {
         const durationMs = Math.round(performance.now() - startedAt);
         self.postMessage({ zip, filename, durationMs } satisfies DesktopMessage);
     } catch (error) {
+        const failure = controller.signal.aborted ? controller.signal.reason : error;
         self.postMessage({
-            error: error instanceof Error ? error.message : "Could not package the desktop app."
+            error: failure instanceof Error ? failure.message : "Could not package the desktop app."
         } satisfies DesktopMessage);
+    } finally {
+        clearTimeout(timer);
     }
 };

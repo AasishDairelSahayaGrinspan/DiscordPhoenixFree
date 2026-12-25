@@ -41,6 +41,20 @@ export function detectHostArchitecture(): string {
     return process.arch;
 }
 
+export async function readInstalledMacAppVersion(appPath: string): Promise<string | undefined> {
+    try {
+        const { stdout } = await execFile(
+            "/usr/bin/plutil",
+            ["-extract", "CFBundleShortVersionString", "raw", "-o", "-", join(appPath, "Contents", "Info.plist")],
+            { encoding: "utf8" }
+        );
+        const version = stdout.trim();
+        return version || undefined;
+    } catch {
+        return undefined;
+    }
+}
+
 export async function resolveMacApplicationsInstallPath(appName = "Discord Development.app"): Promise<string> {
     try {
         await access("/Applications", constants.W_OK);

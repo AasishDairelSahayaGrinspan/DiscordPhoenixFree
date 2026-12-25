@@ -41,8 +41,30 @@
     let error = $state("");
     let warnings = $state<string[]>([]);
     let download = $state<{ url: string; filename: string; durationMs: number }>();
+    let packageInfo = $state<{ version: string; filename: string; size: number }>();
     let copied = $state<"" | "cli" | "zip">("");
     let worker: Worker | undefined;
+
+    $effect(() => {
+        const targetPlatform = platform;
+        const targetArch = arch;
+        const controller = new AbortController();
+        packageInfo = undefined;
+        const query = new URLSearchParams({ platform: targetPlatform, arch: targetArch, info: "1" });
+        fetch(`/api/desktop?${query}`, { signal: controller.signal })
+            .then(response => (response.ok ? response.json() : undefined))
+            .then((info: { version?: unknown; filename?: unknown; size?: unknown } | undefined) => {
+                if (
+                    typeof info?.version === "string" &&
+                    typeof info.filename === "string" &&
+                    typeof info.size === "number"
+                ) {
+                    packageInfo = { version: info.version, filename: info.filename, size: info.size };
+                }
+            })
+            .catch(() => {});
+        return () => controller.abort();
+    });
 
     function formatSize(bytes: number) {
         if (bytes < 1024 * 1024) {
@@ -71,6 +93,11 @@
         status = "";
         phase = "connecting";
         loaded = 0;
+    }
+
+    function cancel() {
+        finish();
+        error = "";
     }
 
     function submit(event: SubmitEvent) {
@@ -159,22 +186,34 @@
         </label>
     </div>
 
+    {#if packageInfo}
+        <p class="package-meta">
+            <span class="badge">Latest</span>
+            <span>v{packageInfo.version} · {formatSize(packageInfo.size)} download</span>
+        </p>
+    {/if}
+
     <label class="experiments-option">
         <input type="checkbox" bind:checked={experiments} disabled={!!status} />
         <span>Enable Discord Experiments in Settings</span>
     </label>
 
-    <button type="submit" disabled={!!status}>
-        {#if !status}
-            Build patched {platforms[platform]} ({architectures[arch]}) ZIP
-        {:else if phase === "patching"}
-            Patching binary…
-        {:else if phase === "packaging"}
-            Packaging ZIP…
-        {:else}
-            Downloading…
+    <div class="actions">
+        <button type="submit" disabled={!!status}>
+            {#if !status}
+                Build patched {platforms[platform]} ({architectures[arch]}) ZIP
+            {:else if phase === "patching"}
+                Patching binary…
+            {:else if phase === "packaging"}
+                Packaging ZIP…
+            {:else}
+                Downloading…
+            {/if}
+        </button>
+        {#if status}
+            <button type="button" class="cancel-btn" onclick={cancel}>Cancel</button>
         {/if}
-    </button>
+    </div>
 
     {#if status}
         <div class="progress-card">
@@ -272,6 +311,37 @@
         background: var(--panel-subtle);
         font-weight: 500;
         cursor: pointer;
+    }
+
+    .package-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.45rem;
+        margin: -0.35rem 0 0;
+        color: var(--muted);
+        font-size: 0.78rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .actions {
+        display: flex;
+        gap: 0.6rem;
+    }
+
+    .actions button[type="submit"] {
+        flex: 1;
+    }
+
+    .cancel-btn {
+        border: 1px solid var(--border-strong);
+        background: var(--surface);
+        color: var(--text);
+    }
+
+    .cancel-btn:hover:not(:disabled) {
+        border-color: var(--accent);
+        background: var(--panel-subtle);
     }
 
     .experiments-option input {

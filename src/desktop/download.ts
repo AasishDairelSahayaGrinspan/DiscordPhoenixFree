@@ -51,17 +51,46 @@ export async function getDesktopPackage(
 
     return {
         url,
+        version,
         sha256: full.package_sha256,
         size: full.package_size,
         filename: `discord-phoenix-${version}-${platform}-${arch}.zip`
     };
 }
 
+const transientRetryDelays = [250, 500, 1000];
+
+function wait(delay: number, signal?: AbortSignal) {
+    return new Promise<void>((resolve, reject) => {
+        if (signal?.aborted) {
+            reject(signal.reason);
+            return;
+        }
+        const abort = () => {
+            clearTimeout(timer);
+            reject(signal?.reason);
+        };
+        const timer = setTimeout(() => {
+            signal?.removeEventListener("abort", abort);
+            resolve();
+        }, delay);
+        signal?.addEventListener("abort", abort, { once: true });
+    });
+}
+
 export async function downloadDesktopPackage(
     { url, sha256, size, filename }: Awaited<ReturnType<typeof getDesktopPackage>>,
     signal?: AbortSignal
 ) {
-    const download = await fetch(url, { signal, redirect: "manual" });
+    let download = await fetch(url, { signal, redirect: "manual" });
+    for (const delay of transientRetryDelays) {
+        if (download.status !== 503) {
+            break;
+        }
+        await download.body?.cancel();
+        await wait(delay, signal);
+        download = await fetch(url, { signal, redirect: "manual" });
+    }
     if (download.status !== 200 || !download.body) {
         throw new Error(`Discord's desktop package returned HTTP ${download.status}.`);
     }

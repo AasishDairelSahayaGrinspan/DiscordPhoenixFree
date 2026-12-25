@@ -12,7 +12,8 @@
         "patch-experiments": "node scripts/patchExperimentSettings.ts",
         "deploy": "pnpm build && wrangler deploy",
         "generate-types": "wrangler types",
-        "test": "pnpm check && pnpm fmt:check",
+        "test": "pnpm check && pnpm test:unit && pnpm fmt:check",
+        "test:unit": "node --test test/*.test.ts",
         "check": "pnpm generate-types && astro check",
         "fmt": "oxfmt --write",
         "fmt:check": "oxfmt --check"
